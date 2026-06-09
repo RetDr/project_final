@@ -27,6 +27,9 @@ public class Portero {
     @Builder.Default
     private Boolean activo = true;
 
+    @Builder.Default
+    private String rol = "PORTERO";
+
     @OneToMany(mappedBy = "portero", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     private List<MovimientoVehicular> movimientos = new ArrayList<>();

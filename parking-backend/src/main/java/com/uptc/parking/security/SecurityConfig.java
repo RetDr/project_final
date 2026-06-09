@@ -39,8 +39,11 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/vehiculos").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/usuarios/**").hasAnyRole("ADMIN", "PORTERO")
+                .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/vehiculos/**").hasAnyRole("ADMIN", "PORTERO")
+                .requestMatchers("/api/vehiculos/**").hasAnyRole("ADMIN", "PORTERO")
+                .requestMatchers("/api/movimientos/**").hasAnyRole("ADMIN", "PORTERO")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll()
             )

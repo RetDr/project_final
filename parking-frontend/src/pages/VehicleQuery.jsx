@@ -24,7 +24,8 @@ export default function VehicleQuery() {
       setVehiculo(vRes.data);
       setHistorial(hRes.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Vehículo no encontrado.');
+      console.error('Error consultando vehículo:', err.response?.data, err);
+      setError(err.response?.data?.detalle || err.response?.data?.error || 'Vehículo no encontrado.');
     } finally {
       setLoading(false);
     }

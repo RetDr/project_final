@@ -2,34 +2,57 @@ package com.uptc.parking.service;
 
 import com.uptc.parking.dto.MovimientoVehicularDTO;
 import com.uptc.parking.dto.OcupacionDTO;
-import com.uptc.parking.dto.VehiculoResponseDTO;
 import com.uptc.parking.entity.*;
-import com.uptc.parking.exception.BusinessException;
 import com.uptc.parking.exception.ResourceNotFoundException;
+import com.uptc.parking.exception.VehicleAlreadyInsideException;
+import com.uptc.parking.exception.VehicleNotInsideException;
 import com.uptc.parking.repository.MovimientoVehicularRepository;
 import com.uptc.parking.repository.PorteroRepository;
 import com.uptc.parking.repository.VehiculoRepository;
-import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class MovimientoService {
 
     private final MovimientoVehicularRepository movimientoRepository;
     private final VehiculoRepository vehiculoRepository;
     private final PorteroRepository porteroRepository;
     private final VehiculoService vehiculoService;
+    private static final Logger log = LoggerFactory.getLogger(MovimientoService.class);
+
+    private final SmsService smsService;
+    private final EmailService emailService;
+
+    @Autowired
+    public MovimientoService(MovimientoVehicularRepository movimientoRepository,
+                             VehiculoRepository vehiculoRepository,
+                             PorteroRepository porteroRepository,
+                             VehiculoService vehiculoService,
+                             SmsService smsService,
+                             EmailService emailService) {
+        this.movimientoRepository = movimientoRepository;
+        this.vehiculoRepository = vehiculoRepository;
+        this.porteroRepository = porteroRepository;
+        this.vehiculoService = vehiculoService;
+        this.smsService = smsService;
+        this.emailService = emailService;
+    }
 
     @Value("${parking.capacidad.total}")
     private int capacidadTotal;
 
+    @Transactional
     public Map<String, Object> registrarIngreso(String placa) {
         String placaNorm = placa.toUpperCase();
         Portero portero = getPorteroAutenticado();
@@ -51,7 +74,7 @@ public class MovimientoService {
                 .findTopByVehiculoAndEstadoOrderByFechaHoraIngresoDesc(vehiculo, EstadoMovimiento.ACTIVO)
                 .isPresent();
         if (yaAdentro)
-            throw new BusinessException("El vehículo con placa " + placaNorm + " ya se encuentra dentro del parqueadero.");
+            throw new VehicleAlreadyInsideException(placaNorm);
 
         MovimientoVehicular movimiento = MovimientoVehicular.builder()
                 .vehiculo(vehiculo)
@@ -62,6 +85,9 @@ public class MovimientoService {
 
         movimientoRepository.save(movimiento);
 
+        notificarPropietario(vehiculo, "Ingreso", "Su vehículo con placa " + placaNorm
+                + " ha ingresado al campus UPTC Seccional Sogamoso.");
+
         return Map.of(
                 "mensaje", "Ingreso registrado correctamente.",
                 "placa", placaNorm,
@@ -70,6 +96,7 @@ public class MovimientoService {
         );
     }
 
+    @Transactional
     public Map<String, Object> registrarSalida(String placa) {
         String placaNorm = placa.toUpperCase();
         Portero portero = getPorteroAutenticado();
@@ -79,11 +106,14 @@ public class MovimientoService {
 
         MovimientoVehicular movimiento = movimientoRepository
                 .findTopByVehiculoAndEstadoOrderByFechaHoraIngresoDesc(vehiculo, EstadoMovimiento.ACTIVO)
-                .orElseThrow(() -> new BusinessException("El vehículo con placa " + placaNorm + " no tiene un ingreso activo."));
+                .orElseThrow(() -> new VehicleNotInsideException(placaNorm));
 
         movimiento.setFechaHoraSalida(LocalDateTime.now());
         movimiento.setEstado(EstadoMovimiento.FINALIZADO);
         movimientoRepository.save(movimiento);
+
+        notificarPropietario(vehiculo, "Salida", "Su vehículo con placa " + placaNorm
+                + " ha salido del campus UPTC Seccional Sogamoso.");
 
         return Map.of(
                 "mensaje", "Salida registrada correctamente.",
@@ -111,6 +141,24 @@ public class MovimientoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Vehículo no encontrado: " + placa));
         return movimientoRepository.findByVehiculoOrderByFechaHoraIngresoDesc(vehiculo)
                 .stream().map(this::toDTO).toList();
+    }
+
+    private void notificarPropietario(Vehiculo vehiculo, String evento, String mensaje) {
+        if (vehiculo.getEsInvitado() || vehiculo.getPropietario() == null) {
+            log.info("Vehículo {} sin propietario o invitado, omitiendo notificación.", vehiculo.getPlaca());
+            return;
+        }
+
+        String telefono = vehiculo.getPropietario().getTelefono();
+        String email = vehiculo.getPropietario().getCorreoInstitucional();
+        log.info("Notificando {} para vehículo {}. Teléfono: {}, Email: {}", evento, vehiculo.getPlaca(), telefono, email);
+
+        if (telefono != null && !telefono.isBlank()) {
+            smsService.enviarSms(telefono, mensaje);
+        }
+        if (email != null && !email.isBlank()) {
+            emailService.enviarCorreo(email, "Notificación de " + evento + " - UPTC", mensaje);
+        }
     }
 
     private Portero getPorteroAutenticado() {

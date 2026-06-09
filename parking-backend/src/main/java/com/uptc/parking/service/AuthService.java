@@ -3,7 +3,8 @@ package com.uptc.parking.service;
 import com.uptc.parking.dto.LoginRequestDTO;
 import com.uptc.parking.dto.LoginResponseDTO;
 import com.uptc.parking.entity.Portero;
-import com.uptc.parking.exception.BusinessException;
+import com.uptc.parking.exception.AccountDisabledException;
+import com.uptc.parking.exception.InvalidCredentialsException;
 import com.uptc.parking.repository.PorteroRepository;
 import com.uptc.parking.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -20,20 +21,21 @@ public class AuthService {
 
     public LoginResponseDTO login(LoginRequestDTO dto) {
         Portero portero = porteroRepository.findByCorreo(dto.getCorreo())
-                .orElseThrow(() -> new BusinessException("Credenciales inválidas."));
+                .orElseThrow(InvalidCredentialsException::new);
 
         if (!portero.getActivo())
-            throw new BusinessException("La cuenta está desactivada.");
+            throw new AccountDisabledException();
 
         if (!passwordEncoder.matches(dto.getPassword(), portero.getPassword()))
-            throw new BusinessException("Credenciales inválidas.");
+            throw new InvalidCredentialsException();
 
-        String token = jwtUtil.generateToken(portero.getCorreo(), portero.getNombre());
+        String token = jwtUtil.generateToken(portero.getCorreo(), portero.getNombre(), portero.getRol());
 
         return LoginResponseDTO.builder()
                 .token(token)
                 .nombre(portero.getNombre())
                 .correo(portero.getCorreo())
+                .rol(portero.getRol())
                 .build();
     }
 }

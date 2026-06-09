@@ -23,17 +23,21 @@ export default function RegisterUser() {
     setSuccess('');
     setLoading(true);
     try {
-      const { data } = await api.post('/usuarios', form);
+      const payload = { ...form, codigoInstitucional: form.codigoInstitucional || null };
+      const { data } = await api.post('/usuarios', payload);
       setSuccess(`Usuario registrado exitosamente. ID: ${data.id}`);
       setForm(emptyForm);
     } catch (err) {
       const errData = err.response?.data;
-      if (typeof errData === 'object' && errData !== null) {
-        const msgs = Object.values(errData).join(' | ');
-        setError(msgs);
+      let msg = '';
+      if (errData?.erroresCampo) {
+        msg = Object.values(errData.erroresCampo).join(' | ');
+      } else if (errData?.error) {
+        msg = errData.error;
       } else {
-        setError('Error al registrar el usuario.');
+        msg = 'Error al registrar el usuario.';
       }
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -54,7 +58,8 @@ export default function RegisterUser() {
                 <div className="mb-3">
                   <label className="form-label">Código Institucional</label>
                   <input type="text" name="codigoInstitucional" className="form-control"
-                    value={form.codigoInstitucional} onChange={handleChange} required />
+                    value={form.codigoInstitucional} onChange={handleChange}
+                    placeholder="Opcional para docentes/funcionarios" />
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Nombre Completo</label>

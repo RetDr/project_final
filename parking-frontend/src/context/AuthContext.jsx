@@ -10,8 +10,8 @@ export function AuthProvider({ children }) {
 
   const login = (data) => {
     localStorage.setItem('token', data.token);
-    localStorage.setItem('portero', JSON.stringify({ nombre: data.nombre, correo: data.correo }));
-    setPortero({ nombre: data.nombre, correo: data.correo });
+    localStorage.setItem('portero', JSON.stringify({ nombre: data.nombre, correo: data.correo, rol: data.rol }));
+    setPortero({ nombre: data.nombre, correo: data.correo, rol: data.rol });
   };
 
   const logout = () => {

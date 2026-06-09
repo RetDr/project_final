@@ -23,10 +23,11 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String correo, String nombre) {
+    public String generateToken(String correo, String nombre, String rol) {
         return Jwts.builder()
                 .subject(correo)
                 .claim("nombre", nombre)
+                .claim("rol", rol)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getKey())
@@ -35,6 +36,10 @@ public class JwtUtil {
 
     public String extractCorreo(String token) {
         return getClaims(token).getSubject();
+    }
+
+    public String extractRol(String token) {
+        return getClaims(token).get("rol", String.class);
     }
 
     public boolean isTokenValid(String token) {

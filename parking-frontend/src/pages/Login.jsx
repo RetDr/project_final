@@ -34,7 +34,8 @@ export default function Login() {
           <div className="card shadow">
             <div className="card-body p-4">
               <h4 className="card-title text-center mb-4">Inicio de Sesión</h4>
-              <p className="text-muted text-center small mb-4">Acceso exclusivo para porteros autorizados</p>
+              <p className="text-muted text-center small mb-2">Acceso al sistema de parqueadero</p>
+              <p className="text-muted text-center small mb-4">Admin: admin@uptc.edu.co / admin123 &nbsp;·&nbsp; Portero: portero@uptc.edu.co / portero123</p>
 
               {error && <div className="alert alert-danger">{error}</div>}
 

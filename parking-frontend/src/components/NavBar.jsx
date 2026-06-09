@@ -29,6 +29,11 @@ export default function NavBar() {
                 <li className="nav-item">
                   <Link className="nav-link" to="/dashboard">Dashboard</Link>
                 </li>
+                {portero.rol === 'ADMIN' && (
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/registro-completo">Registrar</Link>
+                  </li>
+                )}
                 <li className="nav-item">
                   <Link className="nav-link" to="/acceso">Control de Acceso</Link>
                 </li>
@@ -43,7 +48,7 @@ export default function NavBar() {
               <>
                 <li className="nav-item">
                   <span className="navbar-text text-white me-3">
-                    {portero.nombre}
+                    {portero.nombre} ({portero.rol})
                   </span>
                 </li>
                 <li className="nav-item">
@@ -55,7 +60,7 @@ export default function NavBar() {
             ) : (
               <li className="nav-item">
                 <Link className="btn btn-outline-light btn-sm" to="/login">
-                  Acceso Porteros
+                  Iniciar sesión
                 </Link>
               </li>
             )}

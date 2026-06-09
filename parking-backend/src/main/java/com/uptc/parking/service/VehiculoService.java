@@ -5,23 +5,26 @@ import com.uptc.parking.dto.VehiculoRequestDTO;
 import com.uptc.parking.dto.VehiculoResponseDTO;
 import com.uptc.parking.entity.Usuario;
 import com.uptc.parking.entity.Vehiculo;
-import com.uptc.parking.exception.BusinessException;
+import com.uptc.parking.exception.DuplicateResourceException;
 import com.uptc.parking.exception.ResourceNotFoundException;
 import com.uptc.parking.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class VehiculoService {
 
     private final VehiculoRepository vehiculoRepository;
     private final UsuarioService usuarioService;
 
+    @Transactional
     public VehiculoResponseDTO registrar(VehiculoRequestDTO dto) {
         String placa = dto.getPlaca().toUpperCase();
         if (vehiculoRepository.existsByPlacaIgnoreCase(placa))
-            throw new BusinessException("Ya existe un vehículo registrado con la placa: " + placa);
+            throw new DuplicateResourceException("placa", placa);
 
         Usuario propietario = null;
         if (dto.getUsuarioId() != null) {

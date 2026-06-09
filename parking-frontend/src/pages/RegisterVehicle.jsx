@@ -36,11 +36,15 @@ export default function RegisterVehicle() {
       setForm(emptyForm);
     } catch (err) {
       const errData = err.response?.data;
-      if (typeof errData === 'object' && errData !== null) {
-        setError(Object.values(errData).join(' | '));
+      let msg = '';
+      if (errData?.erroresCampo) {
+        msg = Object.values(errData.erroresCampo).join(' | ');
+      } else if (errData?.error) {
+        msg = errData.error + (errData.detalle ? `: ${errData.detalle}` : '');
       } else {
-        setError('Error al registrar el vehículo.');
+        msg = 'Error al registrar el vehículo.';
       }
+      setError(msg);
     } finally {
       setLoading(false);
     }

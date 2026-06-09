@@ -19,10 +19,11 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
         Portero portero = porteroRepository.findByCorreo(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Portero no encontrado: " + correo));
+        String rol = portero.getRol() != null ? portero.getRol() : "PORTERO";
         return User.builder()
                 .username(portero.getCorreo())
                 .password(portero.getPassword())
-                .roles("PORTERO")
+                .roles(rol)
                 .build();
     }
 }
